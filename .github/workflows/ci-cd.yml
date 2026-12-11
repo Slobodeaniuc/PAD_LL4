@@ -1,0 +1,77 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Teste (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium]
+        # Pentru mai multe browsere: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalează dependențele
+        run: pip install -r requirements.txt
+
+      - name: Instalează browserul
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Rulează testele
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: pytest test_ritm.py -v --junitxml=report-${{ matrix.browser }}.xml
+
+      - name: Salvează raportul
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raport-${{ matrix.browser }}
+          path: report-${{ matrix.browser }}.xml
+
+  deploy:
+    name: Publicare pe GitHub Pages
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pregătește site-ul
+        run: mkdir site && cp index.html site/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publică
+        id: deployment
+        uses: actions/deploy-pages@v4
