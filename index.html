@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f2">
+<title>Ritm — Planificator de sarcini</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f7f2;
+  --white: #fff;
+  --ink: #20271f;
+  --muted: #576152;
+  --line: #e1e3da;
+  --green: #245440;
+  --mint: #e6efe5;
+  --lime: #d9ed9e;
+  font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; color: var(--ink); background: var(--paper); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #527d30; outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+.shell { width: min(100% - 64px, 1120px); margin: 0 auto; }
+.site-header { background: var(--white); border-bottom: 1px solid var(--line); }
+.header-inner { min-height: 72px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.brand { display: flex; gap: 10px; align-items: center; font-size: 1.35rem; font-weight: 780; letter-spacing: -.055em; }
+.brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 11px; background: var(--lime); }
+.brand-mark::before { content: ""; width: 15px; height: 10px; border-left: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(-45deg); }
+.date { color: var(--muted); font-size: .86rem; font-weight: 600; }
+main { padding-block: 40px 52px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 31%); gap: 30px; align-items: stretch; padding: 34px; border-radius: 26px; color: white; background: #173d31; }
+.hero-copy { align-self: center; padding: 10px 0; }
+.hero h1 { font-size: clamp(2.45rem, 6.2vw, 5.3rem); line-height: .94; letter-spacing: -.079em; font-weight: 760; }
+.hero-copy p { margin-top: 17px; color: #d6e4d8; max-width: 34ch; }
+.progress-card { display: grid; align-content: center; gap: 15px; border-radius: 18px; background: var(--lime); color: #23341e; padding: 24px; }
+.progress-title { font-size: .86rem; font-weight: 700; }
+.progress-count { font-size: 3.45rem; line-height: .95; font-weight: 760; letter-spacing: -.08em; }
+.progress-card p:last-child { font-size: .84rem; }
+progress { width: 100%; height: 8px; border: 0; border-radius: 20px; overflow: hidden; background: #b8cf7e; appearance: none; }
+progress::-webkit-progress-bar { background: #b8cf7e; }
+progress::-webkit-progress-value { background: #2b4930; }
+progress::-moz-progress-bar { background: #2b4930; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 31%); align-items: start; gap: 22px; margin-top: 25px; }
+.panel { min-width: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--white); padding: 24px; }
+.panel h2 { font-size: 1.35rem; font-weight: 740; letter-spacing: -.045em; }
+.list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper); }
+.filter { background: transparent; border: 0; border-radius: 8px; color: var(--muted); padding: 6px 9px; font-size: .77rem; font-weight: 670; }
+.filter:hover { background: #eef0e7; }
+.filter[aria-pressed="true"] { color: var(--green); background: var(--white); box-shadow: 0 1px 4px #26362218; }
+.tasks { list-style: none; margin: 0; padding: 0; }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.task:last-child { padding-bottom: 0; }
+.task-label { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+.task-check { accent-color: var(--green); margin: 0; width: 20px; height: 20px; flex: 0 0 auto; cursor: pointer; }
+.task-copy { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.task-title { font-weight: 650; overflow-wrap: anywhere; }
+.task-check:checked + .task-copy .task-title { color: var(--muted); text-decoration: line-through; }
+.tag { border-radius: 20px; padding: 2px 8px; background: #e8edf8; color: #324879; font-size: .71rem; line-height: 1.45; font-weight: 680; }
+.tag.personal { background: #fcebdc; color: #803d17; }
+.tag.study { background: var(--mint); color: #28563d; }
+.delete { display: grid; place-items: center; border: 0; border-radius: 9px; width: 34px; height: 34px; background: transparent; color: var(--muted); }
+.delete:hover { color: #852a2e; background: #f9e8e8; }
+.delete svg { width: 17px; height: 17px; }
+.empty { padding: 20px 0 4px; color: var(--muted); border-top: 1px solid var(--line); }
+.form { display: grid; gap: 15px; margin-top: 18px; }
+.form label { display: grid; gap: 6px; font-size: .84rem; font-weight: 670; }
+.form input, .form select { width: 100%; min-width: 0; padding: 10px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; }
+.form input::placeholder { color: var(--muted); }
+.add { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; color: white; background: var(--green); border: 0; border-radius: 10px; font-size: .9rem; font-weight: 700; }
+.add:hover { background: #173d31; }
+.add span { font-size: 1.18em; line-height: 1; }
+.notice { margin-top: 16px; color: var(--muted); font-size: .85rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 750px) {
+  .shell { width: min(100% - 32px, 560px); }
+  main { padding-block: 24px 36px; }
+  .workspace { grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+  .panel { padding: 20px; }
+  .hero { gap: 16px; padding: 24px; grid-template-columns: minmax(0, 1fr) minmax(140px, 38%); }
+  .progress-card { padding: 16px; gap: 9px; }
+  .progress-count { font-size: 2.55rem; }
+}
+@media (max-width: 430px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-copy { padding-block: 2px 8px; }
+  .progress-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .progress-title { grid-row: 1; grid-column: 1; }
+  .progress-count { grid-row: 1 / 3; grid-column: 2; }
+  progress { grid-row: 2; grid-column: 1; }
+  .progress-card p:last-child { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell header-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Ritm</div>
+    <time class="date" id="date"></time>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-copy">
+      <h1 id="page-title">Planul tău.</h1>
+      <p>Adună ce ai de făcut și bifează sarcinile pe măsură ce le termini.</p>
+    </div>
+    <div class="progress-card">
+      <p class="progress-title">Progresul tău</p>
+      <p class="progress-count" id="percentage" aria-hidden="true">0%</p>
+      <progress id="progress" max="100" value="0" aria-label="Procentul de sarcini finalizate"></progress>
+      <p id="progress-detail">Nicio sarcină adăugată</p>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <section class="panel" aria-labelledby="tasks-title">
+      <div class="list-head">
+        <h2 id="tasks-title">Sarcini</h2>
+        <div class="filters" role="group" aria-label="Filtrează sarcinile">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">Toate</button>
+          <button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button>
+          <button class="filter" type="button" data-filter="done" aria-pressed="false">Finalizate</button>
+        </div>
+      </div>
+      <ul class="tasks" id="tasks"></ul>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+
+    <section class="panel new-task" aria-labelledby="new-task-title">
+      <h2 id="new-task-title">Sarcină nouă</h2>
+      <form class="form" id="task-form">
+        <label for="task-title">Ce ai de făcut?
+          <input id="task-title" name="title" type="text" placeholder="Ex. Pregătește prezentarea" maxlength="120" required>
+        </label>
+        <label for="category">Categorie
+          <select id="category" name="category">
+            <option value="work">Muncă</option>
+            <option value="personal">Personal</option>
+            <option value="study">Studiu</option>
+          </select>
+        </label>
+        <button class="add" type="submit"><span aria-hidden="true">+</span> Adaugă sarcina</button>
+      </form>
+      <p class="notice" id="storage-notice" role="status" hidden>Browserul nu permite salvarea. Modificările se păstrează până închizi pagina.</p>
+    </section>
+  </div>
+  <div class="sr-only" id="announcement" role="status"></div>
+</main>
+
+<template id="task-template">
+  <li class="task">
+    <label class="task-label">
+      <input class="task-check" type="checkbox">
+      <span class="task-copy">
+        <span class="task-title"></span>
+        <span class="tag" aria-hidden="true"></span>
+      </span>
+    </label>
+    <button class="delete" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>
+      </svg>
+    </button>
+  </li>
+</template>
+
+<script>
+'use strict';
+
+const storageKey = 'ritm.tasks.v1';
+const categories = { work: 'Muncă', personal: 'Personal', study: 'Studiu' };
+const exampleTasks = [
+  { id: 'example-1', title: 'Trimite propunerea de proiect', category: 'work', done: false },
+  { id: 'example-2', title: 'Fă o plimbare de 30 de minute', category: 'personal', done: false },
+  { id: 'example-3', title: 'Recitește notițele de la curs', category: 'study', done: false },
+  { id: 'example-4', title: 'Pregătește lista pentru săptămâna asta', category: 'personal', done: true }
+];
+const emptyMessages = {
+  all: 'Lista e goală. Adaugă prima ta sarcină.',
+  active: 'Nu ai nicio sarcină activă.',
+  done: 'Încă nu ai finalizat nicio sarcină.'
+};
+
+const list = document.getElementById('tasks');
+const form = document.getElementById('task-form');
+const titleInput = document.getElementById('task-title');
+const categoryInput = document.getElementById('category');
+const notice = document.getElementById('storage-notice');
+const announcement = document.getElementById('announcement');
+const template = document.getElementById('task-template');
+const filters = Array.from(document.querySelectorAll('.filter'));
+let filter = 'all';
+let tasks = loadTasks();
+
+function loadTasks() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    notice.hidden = false;
+  }
+  return exampleTasks;
+}
+
+function saveTasks() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(tasks));
+    notice.hidden = true;
+  } catch {
+    notice.hidden = false;
+  }
+}
+
+function visibleTasks() {
+  if (filter === 'active') return tasks.filter(task => !task.done);
+  if (filter === 'done') return tasks.filter(task => task.done);
+  return tasks;
+}
+
+function render() {
+  const visible = visibleTasks();
+  const rows = visible.map((task, index) => {
+    const row = template.content.firstElementChild.cloneNode(true);
+    const check = row.querySelector('.task-check');
+    const tag = row.querySelector('.tag');
+    const remove = row.querySelector('.delete');
+
+    row.querySelector('.task-title').textContent = task.title;
+    tag.textContent = categories[task.category];
+    tag.classList.add(task.category);
+    check.checked = task.done;
+    check.addEventListener('change', () => {
+      const done = check.checked;
+      tasks = tasks.map(item => item.id === task.id ? { ...item, done } : item);
+      saveTasks();
+      render();
+      restoreFocus('.task-check', filter === 'all' ? index : Math.min(index, list.children.length - 1));
+      announcement.textContent = (done ? 'Sarcină finalizată: ' : 'Sarcină reactivată: ') + task.title;
+    });
+    remove.setAttribute('aria-label', 'Șterge sarcina: ' + task.title);
+    remove.addEventListener('click', () => {
+      tasks = tasks.filter(item => item.id !== task.id);
+      saveTasks();
+      render();
+      restoreFocus('.delete', Math.min(index, list.children.length - 1));
+      announcement.textContent = 'Sarcină ștearsă: ' + task.title;
+    });
+    return row;
+  });
+
+  list.replaceChildren(...rows);
+  const empty = document.getElementById('empty');
+  empty.hidden = visible.length > 0;
+  empty.textContent = emptyMessages[filter];
+
+  const completed = tasks.filter(task => task.done).length;
+  const percent = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  document.getElementById('progress').value = percent;
+  document.getElementById('percentage').textContent = percent + '%';
+  document.getElementById('progress-detail').textContent = tasks.length
+    ? completed + ' din ' + tasks.length + (tasks.length === 1 ? ' sarcină finalizată' : ' sarcini finalizate')
+    : 'Nicio sarcină adăugată';
+
+  filters.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+}
+
+function restoreFocus(selector, index) {
+  const target = list.children[index]?.querySelector(selector)
+    ?? filters.find(button => button.dataset.filter === filter);
+  target.focus();
+}
+
+filters.forEach(button => button.addEventListener('click', () => {
+  filter = button.dataset.filter;
+  render();
+}));
+
+titleInput.addEventListener('input', () => titleInput.setCustomValidity(''));
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const title = titleInput.value.trim();
+  if (!title) {
+    titleInput.setCustomValidity('Scrie un titlu pentru sarcină.');
+    titleInput.reportValidity();
+    return;
+  }
+  const id = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2);
+  tasks = [{ id, title, category: categoryInput.value, done: false }, ...tasks];
+  if (filter === 'done') filter = 'all';
+  saveTasks();
+  form.reset();
+  render();
+  titleInput.focus();
+  announcement.textContent = 'Sarcină adăugată: ' + title;
+});
+
+const today = new Date();
+const date = document.getElementById('date');
+date.dateTime = new Intl.DateTimeFormat('sv-SE').format(today);
+date.textContent = new Intl.DateTimeFormat('ro-RO', {
+  weekday: 'short', day: 'numeric', month: 'long'
+}).format(today);
+render();
+</script>
+</body>
+</html>
